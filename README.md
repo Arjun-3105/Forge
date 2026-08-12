@@ -38,7 +38,7 @@ Lynx does not hardcode everything, and it does not trust the LLM blindly:
 ```bash
 chmod +x install.sh demo.sh repro.sh
 ./install.sh
-nano .env   # GROQ_API_KEY=...
+nano .env   # GROQ_API_KEY=... GEMINI_API_KEY=... (Gemini needed for `ocr`)
 source .venv/bin/activate
 python daemon.py
 ```
@@ -57,6 +57,7 @@ Press **Super+Shift+T** → Lynx reads your clipboard, recommends an action, run
 | `csv` | Messy text → clean CSV | — |
 | `flashcards` | Exactly 3 Q/A pairs | — |
 | `aptfix` | Fix apt GPG/PPA | **Zero LLM**, verifies update |
+| `ocr` | Screenshot → code/terminal text (Gemini Vision) | — |
 
 ---
 
