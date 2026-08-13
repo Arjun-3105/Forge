@@ -52,11 +52,23 @@ class LynxDaemon:
             self._processing = False
             self._processing_since = 0.0
 
-    def start(self) -> None:
+    def start(self, with_wakeword: bool = False) -> None:
         self.clipboard.start()
         server = HotkeySocketServer(on_trigger=self.on_hotkey)
         server.start()
         print("Lynx daemon running. Press Super+Shift+T")
+
+        if with_wakeword:
+            try:
+                from voice import LightweightWakeWordListener
+
+                listener = LightweightWakeWordListener()
+                wake_thread = threading.Thread(target=listener.start_listening, daemon=True)
+                wake_thread.start()
+                print("🎙️ Integrated 'Hey Lynx' zero-resource wake word listener started in daemon background.")
+            except Exception as exc:
+                print(f"Warning: Failed to start background wake word listener: {exc}")
+
         self._start_tray()
         try:
             threading.Event().wait()
@@ -284,8 +296,18 @@ class LynxDaemon:
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Lynx Daemon — Hotkey, Clipboard & Voice Assistant")
+    parser.add_argument(
+        "--with-wakeword",
+        action="store_true",
+        help="Enable background 'Hey Lynx' zero-resource wake word listener alongside daemon",
+    )
+    args = parser.parse_args()
+
     daemon = LynxDaemon()
-    daemon.start()
+    daemon.start(with_wakeword=args.with_wakeword)
     return 0
 
 
