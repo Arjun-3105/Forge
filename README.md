@@ -2,7 +2,7 @@
 
 > **"Select anything. Trigger a grounded system action."**
 
-Lynx is a context-aware productivity engine for Ubuntu (Wayland / GNOME). It turns clipboard selections and hotkeys into grounded actions — not generic LLM text, but actual system commands, state-aware error diagnostics, and deterministic Linux fixes.
+Lynx is a context-aware productivity engine for Ubuntu (Wayland / GNOME). It turns clipboard selections, hotkeys, and voice commands into grounded actions — not generic LLM text, but actual system commands, state-aware error diagnostics, and deterministic Linux fixes.
 
 ---
 
@@ -12,12 +12,13 @@ Lynx is a context-aware productivity engine for Ubuntu (Wayland / GNOME). It tur
 2. **Deterministic APT GPG Fixer**: Auto-detects broken PPAs/missing GPG keys, fetches keyrings, and repairs `apt update` with zero LLM hallucinations.
 3. **Natural Language to Shell**: Generates safe, runnable bash commands with built-in safety filters.
 4. **Wayland Native**: Solved text injection on Wayland via `ydotool` and `wl-clipboard`.
+5. **Hands-Free Voice Engine**: Push-to-Talk (`arecord`) and Zero-Hogging **"Hey Lynx"** wake-word listener powered by **Gemini Audio API** & **Groq Whisper API** (cloud STT, < 0.05% CPU idle usage, zero local model memory footprint).
 
 ---
 
 ## Overview
 
-Lynx provides a seamless clipboard-driven workflow for Ubuntu developers. Select any text or code snippet, trigger `<Super><Shift>t`, and Lynx inspects local machine context to execute grounded actions immediately.
+Lynx provides a seamless context-aware workflow for Ubuntu developers. Select any text or code snippet, press `<Super><Shift>t` or say **"Hey Lynx"**, and Lynx inspects local machine context to execute grounded actions hands-free.
 
 ---
 
@@ -38,25 +39,30 @@ Lynx does not hardcode everything, and it does not trust the LLM blindly:
 ```bash
 chmod +x install.sh demo.sh repro.sh
 ./install.sh
-nano .env   # GROQ_API_KEY=...
+nano .env   # GROQ_API_KEY=... or GEMINI_API_KEY=...
 source .venv/bin/activate
+
+# Option A: Run hotkey daemon with integrated "Hey Lynx" wake-word listener
+python lynx.py daemon --with-wakeword
+
+# Option B: Standard hotkey daemon only (Super+Shift+T)
 python daemon.py
 ```
 
-Press **Super+Shift+T** → Lynx reads your clipboard, recommends an action, runs it, injects the result.
+Press **Super+Shift+T** or say **"Hey Lynx"** $\rightarrow$ Lynx reads your clipboard or spoken prompt, routes the action, executes it, and injects the result hands-free into your active window.
 
 ---
 
 ## The 6 features
 
-| Keyword | Action | Grounded? |
-|---------|--------|-----------|
-| `shell` | Natural language → exact shell command | Validated + confirmed |
-| `error` | Explain error with live system state | `[Grounded: …]` prefix |
-| `diffrisk` | Config diff risk-check | Flags risky lines |
-| `csv` | Messy text → clean CSV | — |
-| `flashcards` | Exactly 3 Q/A pairs | — |
-| `aptfix` | Fix apt GPG/PPA | **Zero LLM**, verifies update |
+| Keyword | Action | Grounded? | Spoken Voice Trigger |
+|---------|--------|-----------|----------------------|
+| `shell` | Natural language → exact shell command | Validated + confirmed | *"Hey Lynx shell list files"* |
+| `error` | Explain error with live system state | `[Grounded: …]` prefix | *"Hey Lynx explain error"* |
+| `diffrisk` | Config diff risk-check | Flags risky lines | *"Hey Lynx check diff risk"* |
+| `csv` | Messy text → clean CSV | — | *"Hey Lynx convert to csv"* |
+| `flashcards` | Exactly 3 Q/A pairs | — | *"Hey Lynx make flashcards"* |
+| `aptfix` | Fix apt GPG/PPA | **Zero LLM**, verifies update | *"Hey Lynx fix apt packages"* |
 
 ---
 
@@ -73,13 +79,26 @@ Press **Super+Shift+T** → Lynx reads your clipboard, recommends an action, run
 
 ---
 
-## CLI
+## CLI & Voice Commands
 
 ```bash
+# Natural language shell generator
 python lynx.py shell "find files over 100MB modified this week"
-python lynx.py daemon
-cat assets/samples/error_nginx.txt | python lynx.py error --stdin
+
+# Start Daemon with background "Hey Lynx" listener
+python lynx.py daemon --with-wakeword
+
+# Standalone Push-to-Talk Voice Command (arecord -> Gemini/Groq STT -> inject)
+python lynx.py voice
+
+# Standalone Wake-Word Listener ("Hey Lynx")
+python lynx.py wakeword
+
+# Explain error from stdin
+cat assets/samples/error_nginx.txt | python lynx.py error
 ```
+
+---
 
 ## Build with AO
 

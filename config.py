@@ -10,9 +10,11 @@ load_dotenv()
 MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "groq").lower()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+VOICE_STT_PROVIDER = os.getenv("VOICE_STT_PROVIDER", "groq").lower()
 
 SOCKET_PATH = os.getenv("LYNX_SOCKET", "/tmp/lynx.sock")
 HOTKEY = os.getenv("LYNX_HOTKEY", "<Super><Shift>t")
+VOICE_HOTKEY = os.getenv("LYNX_VOICE_HOTKEY", "<Super><Shift>v")
 MODEL = os.getenv("LYNX_MODEL", "llama-3.3-70b-versatile")
 STATE_TIMEOUT = int(os.getenv("LYNX_STATE_TIMEOUT", "5"))
 
