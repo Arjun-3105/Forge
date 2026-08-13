@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from actions import apt_fix, commit, explain, explain_code, journal, jsonfmt, ocr, portkill, rephrase, shellgen, transform, websearch
+import cliphistory
 from detect import Detection, detect
 
 HandlerFn = Callable[..., str]
@@ -70,7 +71,7 @@ ROUTES: list[Route] = [
     ),
     Route(
         keyword="search",
-        label="Quick web search (DuckDuckGo)",
+        label="Quick web search (DuckDuckGo) — clipboard auto-fills query",
         handler=websearch.run,
         needs_clipboard=False,
         needs_input=True,
@@ -149,7 +150,50 @@ ROUTES: list[Route] = [
         needs_input=False,
         icon="camera-photo",
     ),
+    Route(
+        keyword="clipclear",
+        label="Clear clipboard + wipe history",
+        handler=lambda text, **_: _do_clipclear(),
+        needs_clipboard=False,
+        needs_input=False,
+        icon="edit-clear",
+    ),
+    Route(
+        keyword="cliphistory",
+        label="Browse & restore clipboard history",
+        handler=lambda text, **_: _do_cliphistory(text),
+        needs_clipboard=False,
+        needs_input=False,
+        icon="document-open-recent",
+    ),
 ]
+
+
+def _do_clipclear() -> str:
+    count = cliphistory.clear()
+    cliphistory.clear_clipboard()
+    return f"Clipboard cleared. {count} history entries wiped."
+
+
+def _do_cliphistory(selected_line: str) -> str:
+    """If called with a selected menu line, copy that entry back to clipboard."""
+    if selected_line and "│" in selected_line:
+        text = selected_line.split("│", 1)[1].strip()
+        # Find full text from history by matching preview
+        for e in cliphistory.get_all():
+            if e["text"].replace("\n", " ")[:80] == text:
+                text = e["text"]
+                break
+        from inject import copy_text
+        copy_text(text)
+        return f"Restored to clipboard: {text[:120]}"
+    # Return formatted list as the result for display
+    entries = cliphistory.get_all()
+    if not entries:
+        return "Clipboard history is empty."
+    lines = cliphistory.format_history_for_menu(entries)
+    return "\n".join(lines)
+
 
 KEYWORD_MAP = {r.keyword: r for r in ROUTES}
 

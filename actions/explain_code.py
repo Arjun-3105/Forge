@@ -5,19 +5,23 @@ from __future__ import annotations
 from config import create_llm_client
 
 
-def run(text: str) -> str:
-    if not text or not text.strip():
+def run(text: str, clipboard: str | None = None) -> str:
+    code = (text or clipboard or "").strip()
+    if not code:
         return "No code provided to explain."
 
     llm = create_llm_client()
-    resp = llm["client"].chat.completions.create(
+    resp = llm["raw_client"].chat.completions.create(
         model=llm["model"],
         messages=[
             {
                 "role": "system",
-                "content": "You are a senior software developer. Explain what this code snippet does concisely in plain text (no markdown fences, max 500 characters).",
+                "content": (
+                    "You are a senior software developer. Explain what this code "
+                    "snippet does concisely in plain text (no markdown fences, max 500 characters)."
+                ),
             },
-            {"role": "user", "content": f"Code snippet:\n{text[:3000]}"},
+            {"role": "user", "content": f"Code snippet:\n{code[:3000]}"},
         ],
     )
     return resp.choices[0].message.content.strip()

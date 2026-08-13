@@ -19,7 +19,7 @@ def run(text: str = "") -> str:
         return "feat: update project files"
 
     llm = create_llm_client()
-    resp = llm["client"].chat.completions.create(
+    resp = llm["raw_client"].chat.completions.create(
         model=llm["model"],
         messages=[
             {
@@ -30,3 +30,4 @@ def run(text: str = "") -> str:
         ],
     )
     return resp.choices[0].message.content.strip()
+

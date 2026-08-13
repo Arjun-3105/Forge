@@ -253,7 +253,12 @@ class LynxDaemon:
         notify_working(route.label)
 
         try:
-            if route.needs_clipboard:
+            if route.needs_clipboard and route.needs_input:
+                if not extra_input:
+                    notify_error("No input provided")
+                    return
+                result = route.handler(extra_input, clipboard=text)
+            elif route.needs_clipboard:
                 result = route.handler(text)
             elif route.needs_input:
                 if not extra_input:
@@ -262,6 +267,7 @@ class LynxDaemon:
                 result = route.handler(extra_input, clipboard=text)
             else:
                 result = route.handler(text or "")
+
         except Exception as exc:
             notify_error(str(exc)[:120])
             log(keyword, text or extra_input or "", str(exc), success=False)
@@ -280,16 +286,20 @@ class LynxDaemon:
                 do_paste = False
                 notify_success("shell", "(copied only)")
 
-        ok = inject(
-            result,
-            do_paste=do_paste,
-            prefer_type=(keyword == "shell"),
-            cancel=self._inject_cancel,
-        )
-        if do_paste and not ok:
-            notify_error("Copied to clipboard — click target window and press Ctrl+V")
-            log(keyword, text or extra_input or "", result, success=True)
-            return
+        # Run inject in background so result display / dialogs don't race the countdown
+        def _inject_bg():
+            ok = inject(
+                result,
+                do_paste=do_paste,
+                prefer_type=(keyword == "shell"),
+                cancel=self._inject_cancel,
+            )
+            if do_paste and not ok:
+                notify_error("Paste failed — result still on clipboard, press Ctrl+V")
+
+        inj_thread = threading.Thread(target=_inject_bg, daemon=True)
+        inj_thread.start()
+
         notify_success(keyword, f"({len(result)} chars)")
         log(keyword, text or extra_input or "", result, success=True)
         print(f"Lynx [{keyword}]: done ({len(result)} chars)")
@@ -301,9 +311,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Lynx Daemon — Hotkey, Clipboard & Voice Assistant")
     parser.add_argument(
         "--with-wakeword",
+        "--wakeword",
         action="store_true",
+        dest="with_wakeword",
         help="Enable background 'Hey Lynx' zero-resource wake word listener alongside daemon",
     )
+
     args = parser.parse_args()
 
     daemon = LynxDaemon()

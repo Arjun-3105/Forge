@@ -463,8 +463,18 @@ def parse_intent_rule_based(speech: str) -> VoiceCommandIntent | None:
             return VoiceCommandIntent(keyword=route_kw.keyword, extra_input=None, raw_speech=speech)
 
     # 2. Prefix matching for routes expecting extra input (shell, search, rephrase, portkill)
-    # E.g. "shell list files in home directory", "search python 3.12 release notes"
+    # E.g. "give me the command to list files", "shell list files", "search python 3.12"
     for prefix in [
+        ("give me the command to", "shell"),
+        ("give me a command to", "shell"),
+        ("command to", "shell"),
+        ("how to", "shell"),
+        ("find all", "shell"),
+        ("find", "shell"),
+        ("list all", "shell"),
+        ("list", "shell"),
+        ("show all", "shell"),
+        ("show", "shell"),
         ("shell command", "shell"),
         ("run shell", "shell"),
         ("terminal command", "shell"),
@@ -472,15 +482,17 @@ def parse_intent_rule_based(speech: str) -> VoiceCommandIntent | None:
         ("search for", "search"),
         ("search", "search"),
         ("rephrase text to", "rephrase"),
+        ("rephrase text", "rephrase"),
         ("rephrase", "rephrase"),
         ("port kill", "portkill"),
         ("portkill", "portkill"),
         ("kill port", "portkill"),
     ]:
         p_text, kw = prefix
-        if clean.startswith(p_text + " "):
+        if clean.startswith(p_text + " ") or clean == p_text:
             payload = clean[len(p_text) :].strip()
-            return VoiceCommandIntent(keyword=kw, extra_input=payload, raw_speech=speech)
+            return VoiceCommandIntent(keyword=kw, extra_input=payload or speech, raw_speech=speech)
+
 
     return None
 
@@ -623,7 +635,30 @@ class LightweightWakeWordListener:
         provider: str | None = None,
         energy_threshold: float = 800.0,
     ):
-        self.wake_words = [w.lower() for w in (wake_words or ["hey lynx"])]
+        default_wakes = [
+            "hey lynx",
+            "helen x",
+            "helenx",
+            "hail the next",
+            "he'll be next",
+            "hell be next",
+            "helex",
+            "helix",
+            "eelenex",
+            "hey linux",
+            "hey link",
+            "heylynx",
+            "hay lynx",
+            "hi lynx",
+            "hail lynx",
+            "a lynx",
+            "hey links",
+            "hey google",
+        ]
+
+        self.wake_words = [w.lower() for w in (wake_words or default_wakes)]
+
+
         self.provider = provider
         self.energy_threshold = energy_threshold
         self._running = False
@@ -704,23 +739,35 @@ class LightweightWakeWordListener:
                         os.unlink(wav_path)
                     continue
 
-                clean_text = text.lower().strip()
+                raw_clean = text.lower().strip()
+                clean_text = re.sub(r"[^\w\s]", "", raw_clean)
                 print(f"👂 Heard: '{text}'")
 
                 # Check if text contains any wake word
                 triggered_word = None
                 for word in self.wake_words:
-                    if word in clean_text:
+                    if word in clean_text or word in raw_clean:
                         triggered_word = word
                         break
 
+
                 if triggered_word:
                     print(f"\n🔔 WAKE WORD DETECTED: '{triggered_word}'!")
-                    notify_working("🔔 Wake Word Detected! Speak your Lynx command...")
+                    from notify import send as notify_send
+                    notify_send(
+                        "🎙️ Lynx Listening...",
+                        f"Wake word '{triggered_word}' detected! Speak your command now...",
+                        icon="audio-input-microphone",
+                        urgency="critical",
+                        timeout_ms=6000,
+                    )
 
-                    # Play audible feedback chime (system bell or beep)
-                    sys.stdout.write("\a")
-                    sys.stdout.flush()
+                    # Play audible feedback cue (system sound / bell)
+                    try:
+                        subprocess.Popen(["canberra-gtk-play", "--id=bell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    except Exception:
+                        sys.stdout.write("\a")
+                        sys.stdout.flush()
 
                     # Check if command was spoken in the same sentence after wake word
                     # e.g., "Hey Lynx search python 3.12"
@@ -730,20 +777,45 @@ class LightweightWakeWordListener:
 
                     if len(command_part) > 3:
                         print(f"⚡ Processing immediate command: '{command_part}'")
+                        notify_send("⚡ Processing Command", f"'{command_part}'", icon="emblem-system", timeout_ms=4000)
                         route_voice_command(command_part)
                     else:
                         # Record dedicated 5-second command window
                         with tempfile.NamedTemporaryFile("w+", suffix=".wav", delete=False) as cmd_tmp:
                             cmd_wav = cmd_tmp.name
 
-                        print("🎤 Listening for voice command (5 seconds)...")
+                        print("🎤 Listening for voice command (5 seconds)... Speak now!")
+                        notify_send(
+                            "🎤 Speak Command Now",
+                            "Listening for 5 seconds...",
+                            icon="audio-input-microphone",
+                            urgency="critical",
+                            timeout_ms=5000,
+                        )
                         if AudioRecorder.record_fixed(cmd_wav, duration=5.0):
                             cmd_text, _ = transcribe(cmd_wav, provider=self.provider)
                             if os.path.exists(cmd_wav):
                                 os.unlink(cmd_wav)
-                            route_voice_command(cmd_text)
+                            if cmd_text and cmd_text.strip():
+                                print(f"⚡ Processing spoken command: '{cmd_text}'")
+                                route_voice_command(cmd_text)
                         elif os.path.exists(cmd_wav):
                             os.unlink(cmd_wav)
+                else:
+                    # Direct command fallback (e.g. "search python...", "give me the command...")
+                    intent = parse_intent_rule_based(raw_clean)
+                    if intent:
+                        print(f"\n⚡ DIRECT VOICE COMMAND DETECTED: '{raw_clean}' (Route: {intent.keyword})")
+                        from notify import send as notify_send
+                        notify_send(
+                            f"⚡ Lynx Voice [{intent.keyword}]",
+                            f"'{raw_clean}'",
+                            icon="audio-input-microphone",
+                            timeout_ms=4000,
+                        )
+                        route_voice_command(raw_clean)
+
+
 
             except KeyboardInterrupt:
                 print("\nWake word listener stopped by user.")

@@ -1,0 +1,15 @@
+[Unit]
+Description=Lynx for Ubuntu — clipboard agent daemon
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/Desktop/AO/lynx/.venv/bin/python %h/Desktop/AO/lynx/daemon.py
+WorkingDirectory=%h/Desktop/AO/lynx
+
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

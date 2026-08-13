@@ -5,9 +5,23 @@ from __future__ import annotations
 import subprocess
 
 
-def _send(title: str, body: str = "", icon: str = "dialog-information", urgency: str = "normal") -> None:
+def send(
+    title: str,
+    body: str = "",
+    icon: str = "dialog-information",
+    urgency: str = "normal",
+    timeout_ms: int = 4000,
+) -> None:
+    """Send a desktop notification. Falls back to stdout on failure."""
     try:
-        cmd = ["notify-send", "-a", "Lynx", "-i", icon, "-u", urgency, title]
+        cmd = [
+            "notify-send",
+            "-a", "Lynx",
+            "-i", icon,
+            "-u", urgency,
+            "-t", str(timeout_ms),
+            title,
+        ]
         if body:
             cmd.append(body)
         subprocess.run(cmd, timeout=3, capture_output=True)
@@ -15,17 +29,22 @@ def _send(title: str, body: str = "", icon: str = "dialog-information", urgency:
         print(f"[Lynx Notify] {title}: {body}")
 
 
+# Convenience aliases kept for backward compatibility
+def _send(title: str, body: str = "", icon: str = "dialog-information", urgency: str = "normal") -> None:
+    send(title, body, icon=icon, urgency=urgency)
+
+
 def detected(label: str) -> None:
-    _send("Lynx Action Detected", label, icon="edit-find")
+    send("Lynx Action Detected", label, icon="edit-find")
 
 
 def error(msg: str) -> None:
-    _send("Lynx Error", msg, icon="dialog-error", urgency="critical")
+    send("Lynx Error", msg, icon="dialog-error", urgency="critical")
 
 
 def success(title: str, subtitle: str = "") -> None:
-    _send(f"Lynx ✓ {title}", subtitle, icon="emblem-default")
+    send(f"Lynx ✓ {title}", subtitle, icon="emblem-default")
 
 
 def working(msg: str) -> None:
-    _send("Lynx Working...", msg, icon="emblem-synchronizing")
+    send("Lynx Working...", msg, icon="emblem-synchronizing")

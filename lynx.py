@@ -57,7 +57,13 @@ def main() -> int:
     shell_parser.add_argument("query", type=str, help="Natural language command description")
 
     error_parser = subparsers.add_parser("error", help="Explain terminal error")
-    error_parser.add_argument("text", nargs="?", type=str, default="", help="Error message text")
+    ocr_parser = subparsers.add_parser("ocr", help="Extract code/text from screenshot in clipboard (Gemini Vision)")
+    ocr_parser.add_argument("--file", type=str, default=None, help="Optional PNG file path instead of clipboard")
+
+    rephrase_parser = subparsers.add_parser("rephrase", help="Rephrase selected clipboard text")
+    rephrase_parser.add_argument("instruction", type=str, help="Editing instruction (e.g. 'make formal')")
+
+    apt_parser = subparsers.add_parser("aptfix", help="Fix broken apt-get / GPG key error")
 
     args = parser.parse_args()
 
@@ -103,12 +109,44 @@ def main() -> int:
         print(f"\nError Diagnosis:\n{res}")
         return 0
 
+    elif args.command == "ocr":
+        from actions import ocr
+
+        if args.file:
+            with open(args.file, "rb") as f:
+                png_bytes = f.read()
+            res = ocr.extract_text(png_bytes)
+        else:
+            res = ocr.run()
+        print(f"\nExtracted OCR Text:\n{res}")
+        return 0
+
+    elif args.command == "rephrase":
+        from actions import rephrase
+        from watcher import ClipboardWatcher
+
+        cw = ClipboardWatcher()
+        clip = cw.read_now()
+        res = rephrase.run(args.instruction, clipboard=clip)
+        print(f"\nRephrased Text:\n{res}")
+        return 0
+
+    elif args.command == "aptfix":
+        from actions import apt_fix
+        from watcher import ClipboardWatcher
+
+        cw = ClipboardWatcher()
+        clip = cw.read_now()
+        res = apt_fix.run(clip or "")
+        print(f"\nAPT Fix Result:\n{res}")
+        return 0
+
     else:
-        # Default: show help or run voice push-to-talk if no subcommand given
         if len(sys.argv) == 1:
             return voice.main()
         parser.print_help()
         return 0
+
 
 
 if __name__ == "__main__":

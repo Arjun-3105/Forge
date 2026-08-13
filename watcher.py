@@ -22,27 +22,20 @@ def _read_clipboard_text(*, include_primary: bool = True) -> str | None:
     Read plain text from clipboard; optionally fall back to primary selection.
     Only call include_primary=True on explicit hotkey — never in a background loop.
     """
-    # 1. Clipboard (Ctrl+C / explicit copy)
-    try:
-        proc = subprocess.run(
-            ["wl-paste", "--no-newline"],
-            capture_output=True,
-            timeout=2,
-        )
-        if proc.returncode == 0 and proc.stdout:
-            txt = proc.stdout.decode("utf-8", errors="ignore").strip()
-            if txt:
-                return txt
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        pass
+    from session_env import desktop_env
+    env = desktop_env()
 
-    # 2. Primary selection (mouse highlight) — only on hotkey, not while polling
-    if include_primary and READ_PRIMARY:
+    # 1. Clipboard (Ctrl+C / explicit copy)
+    for cmd in [
+        ["wl-paste", "--no-newline"],
+        ["wl-paste", "--type", "text/plain", "--no-newline"],
+    ]:
         try:
             proc = subprocess.run(
-                ["wl-paste", "--primary", "--no-newline"],
+                cmd,
                 capture_output=True,
                 timeout=2,
+                env=env,
             )
             if proc.returncode == 0 and proc.stdout:
                 txt = proc.stdout.decode("utf-8", errors="ignore").strip()
@@ -51,21 +44,50 @@ def _read_clipboard_text(*, include_primary: bool = True) -> str | None:
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             pass
 
-    # 3. Fallback to xclip clipboard
-    try:
-        proc = subprocess.run(
-            ["xclip", "-o", "-selection", "clipboard"],
-            capture_output=True,
-            timeout=2,
-        )
-        if proc.returncode == 0 and proc.stdout:
-            txt = proc.stdout.decode("utf-8", errors="ignore").strip()
-            if txt:
-                return txt
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        pass
+    # 2. Primary selection (mouse highlight) — only on hotkey, not while polling
+    if include_primary and READ_PRIMARY:
+        for cmd in [
+            ["wl-paste", "--primary", "--no-newline"],
+            ["wl-paste", "--primary", "--type", "text/plain", "--no-newline"],
+        ]:
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    timeout=2,
+                    env=env,
+                )
+                if proc.returncode == 0 and proc.stdout:
+                    txt = proc.stdout.decode("utf-8", errors="ignore").strip()
+                    if txt:
+                        return txt
+            except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+                pass
+
+    # 3. Fallback to xclip / xsel clipboard
+    for cmd in [
+        ["xclip", "-o", "-selection", "clipboard"],
+        ["xclip", "-o", "-selection", "primary"],
+        ["xsel", "-o", "-b"],
+        ["xsel", "-o", "-p"],
+    ]:
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                timeout=2,
+                env=env,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                txt = proc.stdout.decode("utf-8", errors="ignore").strip()
+                if txt:
+                    return txt
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            pass
 
     return None
+
+
 
 
 class ClipboardWatcher:
@@ -81,6 +103,11 @@ class ClipboardWatcher:
         text = _read_clipboard_text(include_primary=True)
         if text is not None:
             self._last_text = text
+            try:
+                import cliphistory
+                cliphistory.append(text)
+            except Exception:
+                pass
         return self._last_text
 
     def start(self) -> None:

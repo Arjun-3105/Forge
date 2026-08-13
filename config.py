@@ -31,6 +31,7 @@ def create_llm_client() -> dict[str, Any]:
             )
             return {
                 "client": client,
+                "raw_client": client,
                 "model": "google/gemini-2.5-flash-lite",
                 "provider": "gemini",
             }
@@ -46,6 +47,8 @@ def create_llm_client() -> dict[str, Any]:
     client = instructor.from_groq(groq)
     return {
         "client": client,
+        "raw_client": groq,
         "model": "llama-3.3-70b-versatile",
         "provider": "groq",
     }
+

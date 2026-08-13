@@ -27,7 +27,9 @@ MAX_OCR_PIXELS = 4_194_304
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 
+
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
 
 OCR_PROMPT = (
     "You are a precise OCR engine. Reproduce ALL visible text in this image "
@@ -94,7 +96,6 @@ def _maybe_downscale(png: bytes) -> bytes:
 
 def extract_text(png: bytes, model: str | None = None) -> str:
     """Run Gemini Vision on PNG bytes and return the extracted text verbatim."""
-    model = model or os.getenv("LYNX_OCR_MODEL", DEFAULT_MODEL)
     if not GEMINI_API_KEY:
         raise ValueError(
             "GEMINI_API_KEY is not set — add it to .env "
@@ -104,21 +105,30 @@ def extract_text(png: bytes, model: str | None = None) -> str:
     from google import genai
 
     client = genai.Client(api_key=GEMINI_API_KEY)
-    response = client.models.generate_content(
-        model=model,
-        contents=[
-            genai.types.Part.from_bytes(
-                data=_maybe_downscale(png), mime_type="image/png"
-            ),
-            OCR_PROMPT,
-        ],
-    )
-    if response.error:
-        raise ValueError(f"Gemini OCR error: {response.error.message}")
-    text = clean_markdown_fences(response.text or "")
-    if not text:
-        raise ValueError("Gemini returned no text — is the image empty?")
-    return text
+    models_to_try = [model] if model else FALLBACK_MODELS
+    last_err = None
+
+    for m in models_to_try:
+        try:
+            response = client.models.generate_content(
+                model=m,
+                contents=[
+                    genai.types.Part.from_bytes(
+                        data=_maybe_downscale(png), mime_type="image/png"
+                    ),
+                    OCR_PROMPT,
+                ],
+            )
+            text = clean_markdown_fences(response.text or "")
+            if text:
+                return text
+        except Exception as exc:
+            last_err = exc
+            continue
+
+    if last_err:
+        raise ValueError(f"Gemini OCR error: {last_err}")
+    raise ValueError("Gemini returned no text — is the image empty?")
 
 
 def clean_markdown_fences(text: str) -> str:
