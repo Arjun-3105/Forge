@@ -39,7 +39,7 @@ Lynx does not hardcode everything, and it does not trust the LLM blindly:
 ```bash
 chmod +x install.sh demo.sh repro.sh
 ./install.sh
-nano .env   # GROQ_API_KEY=... or GEMINI_API_KEY=...
+nano .env   # GROQ_API_KEY=... GEMINI_API_KEY=... (Gemini needed for `ocr`)
 source .venv/bin/activate
 
 # Option A: Run hotkey daemon with integrated "Hey Lynx" wake-word listener
@@ -66,18 +66,7 @@ Press **Super+Shift+T** or say **"Hey Lynx"** $\rightarrow$ Lynx reads your clip
 
 ---
 
-## Demo video script (lead with proof, not transforms)
 
-1. **AO Kanban** (12s, Rule 7)
-2. **Pitch:** *"Select anything. Trigger a command. Even fix your broken terminal."*
-3. **Apt-fix closer first in pitch** — paste broken PPA → diagnose → GPG key → `apt-get update` succeeds. **No LLM. Impossible to fake.**
-4. **Shell** — natural language → exact command typed into terminal
-5. **Error** — point at `[Grounded: nginx.service …]` — *"It checked your actual processes, not a generic answer"*
-6. **Diffrisk** — `PermitRootLogin yes` flagged in <1s
-7. **CSV + flashcards** (student beat)
-8. **Wayland moment** — *"On Mac this is trivial. On Wayland, we route through ydotool."*
-
----
 
 ## CLI & Voice Commands
 

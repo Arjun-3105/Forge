@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from actions import apt_fix, commit, explain, explain_code, journal, jsonfmt, portkill, rephrase, shellgen, transform, websearch
+from actions import apt_fix, commit, explain, explain_code, journal, jsonfmt, ocr, portkill, rephrase, shellgen, transform, websearch
 from detect import Detection, detect
 
 HandlerFn = Callable[..., str]
@@ -140,6 +140,14 @@ ROUTES: list[Route] = [
         needs_input=False,
         auto_detect=True,
         icon="system-software-update",
+    ),
+    Route(
+        keyword="ocr",
+        label="Extract code/text from screenshot (Gemini OCR)",
+        handler=lambda text, **_: ocr.run(text),
+        needs_clipboard=False,  # the image lives in the clipboard, not text
+        needs_input=False,
+        icon="camera-photo",
     ),
 ]
 
