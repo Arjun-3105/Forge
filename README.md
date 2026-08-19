@@ -1,103 +1,191 @@
-# Lynx for Ubuntu — Grounded System Action Engine
+# Lynx — Grounded Linux System Action Engine & Voice Assistant
 
-> **"Select anything. Trigger a grounded system action."**
+> **"Select text, use a hotkey, or speak a command — Lynx grounded system actions execute safely on Linux."**
 
-Lynx is a context-aware productivity engine for Ubuntu (Wayland / GNOME). It turns clipboard selections, hotkeys, and voice commands into grounded actions — not generic LLM text, but actual system commands, state-aware error diagnostics, and deterministic Linux fixes.
-
-Built for the **[Agent Orchestrator (AO)](https://github.com/Untrivial-ai/agent-orchestrator) Hackathon 2026** using 15 parallel agent worker fleets verified by continuous output-validation CI checks.
+Lynx is an intelligent, context-aware system automation engine built for **Ubuntu (Wayland / GNOME)**. It bridges your desktop clipboard, hotkeys, and voice commands with live system facts to execute real, deterministic Linux operations — from state-grounded error troubleshooting and GPG key repairs to safe shell command generation and hands-free text injection into active windows.
 
 ---
 
-## Built with Agent Orchestrator (AO) 🚀
+## 🌟 Key Features
 
-Lynx was designed and constructed using **[Agent Orchestrator (AO)](https://github.com/Untrivial-ai/agent-orchestrator)** as the build engine. 
+### 🎙️ Hands-Free Voice Assistant & Wake-Word Engine
+- **Push-to-Talk (`Super+Alt+V`)**: Press a shortcut to capture spoken commands via `arecord`, transcribe with high-accuracy cloud models (Groq Whisper / Gemini STT), and inject or execute results immediately.
+- **Background Wake-Word Listener**: Zero-hogging background listener for `"Hey Lynx"` or `"Hey Google"` wake words. Speech is automatically processed and routed without manual intervention.
 
-Instead of traditional unit tests, AO’s autonomous feedback loop was repointed at a continuous **output-validation CI pipeline** (`scripts/run_ao_checks.sh`). AO supervised worker agents (across OpenCode, Antigravity, and Cursor CLIs) in isolated Git worktrees, autonomously fixing CI failures until all 15 handlers passed.
+### 🛡️ Grounded Error Diagnostics & APT Fixer
+- **Live System Fact Inspection**: Unlike general-purpose LLMs that guess solutions, Lynx inspects live Linux system states (`systemctl`, `dpkg`, `ps aux`, `ss`) before diagnosing error logs or terminal outputs.
+- **Deterministic APT / GPG Repair**: Automatically detects broken PPAs and missing GPG repository keys, fetches keyrings, and runs `apt update` safely with **zero LLM hallucinations**.
 
-### The 15 AO Worker Sessions Matrix
+### 💻 Natural Language to Shell Commands
+- **Safe Command Synthesis**: Translates plain text requests into precise bash commands.
+- **Deterministic Safety Gating**: Strict safety checks block dangerous operations (such as `rm -rf /` or destructive root commands) and prompt for desktop confirmation before execution.
 
-| AO Session | Component / Handler | Primary Agent CLI | Output-Validation CI Check | Pass Criteria |
-|------------|---------------------|-------------------|----------------------------|---------------|
-| **Session A** | `actions/shellgen.py` | OpenCode CLI | `validate_shellgen.py` | Safe runnable command, `rm -rf /` blocked |
-| **Session B** | `actions/explain.py` (error) | Antigravity CLI | `validate_explain.py` | Cites live `systemctl`/`dpkg` state, `[Grounded: …]` |
-| **Session C** | `actions/explain.py` (diffrisk) | Cursor CLI | `validate_explain.py` | Flags `PermitRootLogin`, zero false-positives |
-| **Session D** | `actions/transform.py` (csv) | OpenCode CLI | `validate_transform.py` | Valid CSV output with header row |
-| **Session E** | `actions/transform.py` (flashcards) | Antigravity CLI | `validate_transform.py` | Exactly 3 structured Q/A pairs |
-| **Session F** | `watcher.py` + `inject.py` | Cursor CLI | `validate_inject.py` | Clipboard round-trip & `ydotool` injection |
-| **Session G** | `actions/apt_fix.py` | Hand-written | `validate_apt_fix.py` | **Zero LLM**, GPG key parse & `apt update` verify |
-| **Session H** | `actions/commit.py` | OpenCode CLI | `validate_commit.py` | Conventional Commit format, 1–2 lines max |
-| **Session I** | `actions/journal.py` | Antigravity CLI | `validate_journal.py` | `journalctl` root cause & systemd fix command |
-| **Session J** | `actions/jsonfmt.py` | Cursor CLI | `validate_jsonfmt.py` | Valid indented JSON for broken JSON & Python dicts |
-| **Session K** | `actions/rephrase.py` | OpenCode CLI | `validate_rephrase.py` | Adaptive text rewrite, preserves tone |
-| **Session L** | `actions/portkill.py` | Antigravity CLI | `validate_portkill.py` | Parses port, `ss`/`lsof` check & process termination |
-| **Session M** | `actions/explain_code.py` | Cursor CLI | `validate_explain_code.py` | Adaptive breakdown (concise for short, detailed for long) |
-| **Session N** | `actions/websearch.py` | OpenCode CLI | `validate_websearch.py` | DuckDuckGo instant answer, ≤600 chars |
-| **Session O** | `actions/ocr.py` | Antigravity CLI | `validate_ocr.py` | Gemini 1.5 Flash Vision OCR on Wayland PNG bytes |
-| **Session P** | `voice.py` | Cursor CLI | `validate_voice.py` | Push-to-Talk audio transcription (`arecord` + Gemini) |
+### 🖼️ Multimodal Vision OCR (Wayland Native)
+- **Clipboard & Screenshot Text Extraction**: Powered by Gemini 1.5 Flash Vision, Lynx extracts clean code, terminal output, or text straight from Wayland screenshots in your clipboard.
 
-> 📌 **Full AO Build Specs & Architecture**: See [AO.md](AO.md) for details on how AO supervised the parallel build.
+### 🎯 Wayland In-Place Text Selection & Injection
+- **Universal Input Injection**: Built natively for Wayland and GNOME desktop environments using `ydotool` and `wl-clipboard` for seamless selection reading and instant typing into any focused text field or editor.
 
----
+### 🎨 Interactive Command Palette & Auto-Routing
+- **GTK Command Palette (`Super+Shift+T`)**: A clean floating HUD to select from built-in actions or enter custom natural language queries.
+- **Smart Auto-Detection**: Analyzes clipboard content on hotkey press and highlights the single best action with confidence scoring.
 
-## Key Capabilities
-
-1. **System-Grounded Error Analysis**: Inspects live system facts (`systemctl`, `dpkg`, `ps aux`) before explaining errors.
-2. **Deterministic APT GPG Fixer**: Auto-detects broken PPAs/missing GPG keys, fetches keyrings, and repairs `apt update` with zero LLM hallucinations.
-3. **Natural Language to Shell**: Generates safe, runnable bash commands with built-in safety filters.
-4. **Wayland Native**: Solved text injection on Wayland via `ydotool` and `wl-clipboard`.
-5. **Multimodal Vision & Voice**: Gemini 1.5 Flash Vision OCR for screenshots + Push-to-Talk voice engine (`Super+Alt+V`).
+### ⚙️ System & Productivity Action Suite
+- **Systemd Journal Inspector (`journal`)**: Parses `journalctl` logs for failing systemd services, isolates root causes, and proposes remediation steps.
+- **Port Manager & Process Termination (`portkill`)**: Quickly identifies and kills rogue processes listening on specified ports (e.g. `:8080`, `:3000`).
+- **Code & Diff Risk Analyzer (`explaincode` / `diffrisk`)**: Breaks down complex code snippets and flags high-risk configuration changes (e.g. insecure SSH flags like `PermitRootLogin`).
+- **Data Transformation Utilities**:
+  - **JSON Cleaner (`json`)**: Pretty-prints, fixes broken JSON syntax, or converts Python dicts to valid JSON.
+  - **CSV Generator (`csv`)**: Transforms unstructured text or raw table data into structured CSV format.
+  - **Flashcard Synthesizer (`flashcards`)**: Converts text selections into structured study Q&A pairs.
+- **Text Rephraser (`rephrase`)**: Rewrite selected text according to custom instructions while keeping tone and context.
+- **Conventional Commit Generator (`commit`)**: Generates crisp, standard conventional commit messages from git diffs.
+- **DuckDuckGo Web Search (`search`)**: Fetch concise instant answers directly from your current selection or prompt.
+- **Clipboard History & Wipe (`cliphistory` / `clipclear`)**: Persistent clipboard history browser with one-click restore and secure data wiping.
 
 ---
 
-## Architecture: LLM proposes, determinism gates
+## 🏗️ Architecture: LLM Proposes, Determinism Gates
 
-Lynx does not hardcode everything, and it does not trust the LLM blindly:
+Lynx combines LLM broad knowledge with rigid system-level guardrails:
 
-1. **LLM proposes** — broad knowledge wins (error patterns, shell commands, diff risks)
-2. **Deterministic layer validates before running** — shape checks, no `rm -rf`, diffrisk flags, shell confirmation
-3. **Deterministic layer verifies after running** — apt-fix reruns `apt-get update`; explain must cite live `[Grounded: …]` facts
+```
+[ Input (Hotkey / Voice / Clipboard / Stdin) ]
+                   │
+                   ▼
+       [ Auto-Detection Engine ]
+                   │
+                   ▼
+     ┌───────────────────────────┐
+     │ 1. LLM Proposes Action   │ (Generates shell command / diagnosis)
+     └─────────────┬─────────────┘
+                   │
+                   ▼
+     ┌───────────────────────────┐
+     │ 2. Deterministic Gate     │ (Safety filters, risk checks, syntax validation)
+     └─────────────┬─────────────┘
+                   │
+                   ▼
+     ┌───────────────────────────┐
+     │ 3. Live System Check      │ (Cites live systemctl/dpkg state, verifies APT)
+     └─────────────┬─────────────┘
+                   │
+                   ▼
+[ Output / Desktop Confirmation / Injection via ydotool ]
+```
 
-`diffrisk` and `shellgen` safety filters are not garnish — they **are** the safety gate. `apt_fix` is fully deterministic: diagnose → fix → verify.
+1. **LLM Proposes**: Generates shell scripts, translates voice commands, or synthesizes explanations.
+2. **Deterministic Gate**: Enforces safety policies (blocking dangerous commands like `rm -rf`), parses formats, and validates outputs.
+3. **Live System Verification**: Reads runtime facts (`systemctl status`, `dpkg -l`, `ss -tulpn`) before returning results.
 
 ---
 
-## Quick start
+## 🚀 Quick Start
+
+### 1. Prerequisites
+- **OS**: Ubuntu 22.04+ (Wayland or X11)
+- **Python**: Python 3.10+
+- **System Dependencies**: `wl-clipboard`, `ydotool`, `arecord`, `libpulse-dev` / `portaudio`
+
+### 2. Installation
+
+Clone the repository and run the setup script:
 
 ```bash
+git clone https://github.com/your-username/lynx.git
+cd lynx
+
 chmod +x install.sh demo.sh repro.sh
 ./install.sh
-nano .env   # GROQ_API_KEY=... GEMINI_API_KEY=...
+```
+
+### 3. Environment Configuration
+
+Create a `.env` file in the project root:
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Add your API credentials:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+### 4. Running Lynx
+
+Activate the virtual environment:
+
+```bash
 source .venv/bin/activate
+```
 
-# Option A: Run hotkey daemon with integrated "Hey Lynx" wake-word listener
+#### Option A: Full Daemon with "Hey Lynx" Wake-Word Listener
+```bash
 python lynx.py daemon --with-wakeword
+```
 
-# Option B: Standard hotkey daemon only (Super+Shift+T)
+#### Option B: Hotkey Daemon Only
+```bash
 python daemon.py
 ```
 
-Press **Super+Shift+T** or say **"Hey Lynx"** $\rightarrow$ Lynx reads your clipboard or spoken prompt, routes the action, executes it, and injects the result hands-free into your active window.
+---
+
+## 🖥️ Command Palette & Keyboard Shortcuts
+
+| Hotkey | Action |
+|--------|--------|
+| **`Super+Shift+T`** | Open GTK Command Palette HUD |
+| **`Super+Alt+V`** | Trigger Push-to-Talk Voice Command |
 
 ---
 
-## CLI & Voice Commands
+## 💻 CLI Usage Examples
+
+Lynx includes a unified CLI (`lynx.py`) for direct command-line execution and terminal pipelines:
 
 ```bash
-# Natural language shell generator
+# Generate safe shell commands from natural language
 python lynx.py shell "find files over 100MB modified this week"
 
-# Start Daemon with background "Hey Lynx" listener
-python lynx.py daemon --with-wakeword
+# Diagnose a system error from stdin
+cat server_error.log | python lynx.py error
 
-# Standalone Push-to-Talk Voice Command (arecord -> Gemini STT -> inject)
-python lynx.py voice
+# Run automatic APT fix for broken GPG keys or missing PPAs
+python lynx.py aptfix
 
-# Explain error from stdin
-cat assets/samples/error_nginx.txt | python lynx.py error
+# Extract text/code from screenshot in clipboard (Gemini Vision)
+python lynx.py ocr
+
+# Rephrase selected text with custom instructions
+python lynx.py rephrase "make this formal and concise"
+
+# Push-to-talk voice command input
+python lynx.py voice --provider groq
+
+# Start background wake-word listener loop standalone
+python lynx.py wakeword
 ```
 
 ---
 
-## License
+## 🛠️ Background Service Setup (Autostart)
 
-MIT · Built with [Agent Orchestrator (AO)](https://github.com/Untrivial-ai/agent-orchestrator) for the AO Hackathon 2026.
+To run Lynx automatically on system startup, install the user systemd service:
+
+```bash
+mkdir -p ~/.config/systemd/user/
+cp systemd/lynx.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now lynx.service
+```
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
